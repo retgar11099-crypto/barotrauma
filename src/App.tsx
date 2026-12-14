@@ -1,47 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { restoreSession, signIn, signOut, signUp } from './auth';
+import type { AuthUser } from './auth';
 
 type Page = 'home' | 'encyclopedia' | 'cult' | 'game';
 type Section = 'roles' | 'bestiary';
 type AuthMode = 'login' | 'register';
-
-type UserRecord = {
-  name: string;
-  pass: string;
-  role: string;
-  createdAt: string;
-};
-
-const USERS_KEY = 'honk_archive_users';
-const SESSION_KEY = 'honk_archive_session';
-
-function loadUsers(): UserRecord[] {
-  try {
-    const raw = localStorage.getItem(USERS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveUsers(users: UserRecord[]) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-function loadSession(): string | null {
-  try {
-    return localStorage.getItem(SESSION_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function saveSession(name: string | null) {
-  if (name) localStorage.setItem(SESSION_KEY, name);
-  else localStorage.removeItem(SESSION_KEY);
-}
 
 type Entry = {
   id: string;
@@ -334,17 +298,27 @@ export default function App() {
   const [selected, setSelected] = useState('captain');
   const [search, setSearch] = useState('');
   const [auth, setAuth] = useState<AuthMode | null>(null);
-  const [user, setUser] = useState<UserRecord | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [formName, setFormName] = useState('');
   const [formPass, setFormPass] = useState('');
   const [formRole, setFormRole] = useState('Капитан');
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
-    const name = loadSession();
-    if (!name) return;
-    const found = loadUsers().find((u) => u.name.toLowerCase() === name.toLowerCase());
-    if (found) setUser(found);
+    let alive = true;
+    restoreSession()
+      .then((u) => {
+        if (alive) setUser(u);
+      })
+      .finally(() => {
+        if (alive) setAuthReady(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const entries = section === 'roles' ? roles : monsters;
@@ -361,6 +335,7 @@ export default function App() {
   function openAuth(mode: AuthMode) {
     setAuth(mode);
     setAuthError('');
+    setAuthNotice('');
     setFormPass('');
     if (mode === 'login') {
       setFormName(user?.name ?? '');
@@ -371,53 +346,68 @@ export default function App() {
   }
 
   function closeAuth() {
+    if (authBusy) return;
     setAuth(null);
     setAuthError('');
+    setAuthNotice('');
     setFormPass('');
   }
 
-  function handleAuthSubmit(e: React.FormEvent) {
+  async function handleAuthSubmit(e: FormEvent) {
     e.preventDefault();
+    if (authBusy) return;
     const name = formName.trim();
     const pass = formPass.trim();
+
     if (name.length < 3) {
       setAuthError('Позывной должен быть не короче 3 символов.');
       return;
     }
-    if (pass.length < 4) {
-      setAuthError('Код доступа должен быть не короче 4 символов.');
+    if (!/^[A-Za-zА-Яа-яЁё0-9_ -]+$/.test(name)) {
+      setAuthError('Позывной: только буквы, цифры, пробел, _ или -.');
+      return;
+    }
+    if (pass.length < 6) {
+      setAuthError('Код доступа должен быть не короче 6 символов.');
       return;
     }
 
-    const users = loadUsers();
-    if (auth === 'register') {
-      const exists = users.some((u) => u.name.toLowerCase() === name.toLowerCase());
-      if (exists) {
-        setAuthError('Такой позывной уже занят. Попробуй войти.');
+    setAuthBusy(true);
+    setAuthError('');
+    setAuthNotice('');
+    try {
+      if (auth === 'register') {
+        const result = await signUp(name, pass, formRole);
+        if (result.needsEmailConfirm) {
+          setAuthNotice('Досье создано. Теперь войди под этим позывным и кодом. Если вход не проходит, в Supabase нужно выключить подтверждение email (Auth > Providers > Email > Confirm email).');
+          setAuth('login');
+          setFormPass('');
+          return;
+        }
+        setUser(result.user);
+        closeAuth();
         return;
       }
-      const newUser: UserRecord = { name, pass, role: formRole, createdAt: new Date().toISOString() };
-      const nextUsers = [...users, newUser];
-      saveUsers(nextUsers);
-      saveSession(newUser.name);
-      setUser(newUser);
-      closeAuth();
-      return;
-    }
 
-    const found = users.find((u) => u.name.toLowerCase() === name.toLowerCase());
-    if (!found || found.pass !== pass) {
-      setAuthError('Неверный позывной или код доступа.');
-      return;
+      const logged = await signIn(name, pass);
+      setUser(logged);
+      closeAuth();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Ошибка авторизации.';
+      setAuthError(msg);
+    } finally {
+      setAuthBusy(false);
     }
-    saveSession(found.name);
-    setUser(found);
-    closeAuth();
   }
 
-  function logout() {
-    saveSession(null);
-    setUser(null);
+  async function logout() {
+    setAuthBusy(true);
+    try {
+      await signOut();
+      setUser(null);
+    } finally {
+      setAuthBusy(false);
+    }
   }
 
   return (
@@ -431,14 +421,16 @@ export default function App() {
           <button className={page === 'game' ? 'active' : ''} onClick={() => setPage('game')}>ТЕРМИНАЛ</button>
         </nav>
         <div className="auth-actions">
-          {user ? (
+          {!authReady ? (
+            <div className="auth-loading" aria-hidden="true">СВЯЗЬ...</div>
+          ) : user ? (
             <>
               <div className="user-badge" title={`${user.role} · ${user.name}`}>
                 <span className="user-dot" aria-hidden="true" />
                 <span className="user-name">{user.name}</span>
                 <small>{user.role}</small>
               </div>
-              <button className="outline-button" onClick={logout}>ВЫЙТИ</button>
+              <button className="outline-button" onClick={logout} disabled={authBusy}>ВЫЙТИ</button>
             </>
           ) : (
             <>
@@ -563,7 +555,7 @@ export default function App() {
       {auth && (
         <div className="modal-backdrop" onMouseDown={closeAuth}>
           <section className="auth-modal" onMouseDown={(e) => e.stopPropagation()}>
-            <button className="close" onClick={closeAuth} aria-label="Закрыть">×</button>
+            <button className="close" onClick={closeAuth} aria-label="Закрыть" disabled={authBusy}>×</button>
             <p className="eyebrow">ДОСТУП К БАЗЕ ДАННЫХ</p>
             <h2>{auth === 'login' ? 'ВХОД В СИСТЕМУ' : 'НОВЫЙ ЧЛЕН ЭКИПАЖА'}</h2>
             {user && auth === 'login' && <p className="auth-hint">Сессия уже активна: <b>{user.name}</b>. Можно войти под другим позывным.</p>}
@@ -576,6 +568,7 @@ export default function App() {
                   autoComplete="username"
                   maxLength={24}
                   required
+                  disabled={authBusy}
                 />
               </label>
               <label>КОД ДОСТУПА
@@ -583,15 +576,16 @@ export default function App() {
                   type="password"
                   value={formPass}
                   onChange={(e) => setFormPass(e.target.value)}
-                  placeholder="Минимум 4 символа"
+                  placeholder="Минимум 6 символов"
                   autoComplete={auth === 'login' ? 'current-password' : 'new-password'}
                   maxLength={48}
                   required
+                  disabled={authBusy}
                 />
               </label>
               {auth === 'register' && (
                 <label>НАЗНАЧЕНИЕ
-                  <select value={formRole} onChange={(e) => setFormRole(e.target.value)}>
+                  <select value={formRole} onChange={(e) => setFormRole(e.target.value)} disabled={authBusy}>
                     <option>Капитан</option>
                     <option>Инженер</option>
                     <option>Врач</option>
@@ -602,14 +596,15 @@ export default function App() {
                 </label>
               )}
               {authError && <p className="auth-error" role="alert">{authError}</p>}
-              <button className="primary-button" type="submit">
-                {auth === 'login' ? 'ПОДТВЕРДИТЬ ВХОД' : 'СОЗДАТЬ ДОСЬЕ'}
+              {authNotice && <p className="auth-notice" role="status">{authNotice}</p>}
+              <button className="primary-button" type="submit" disabled={authBusy}>
+                {authBusy ? 'СВЯЗЬ С БАЗОЙ...' : auth === 'login' ? 'ПОДТВЕРДИТЬ ВХОД' : 'СОЗДАТЬ ДОСЬЕ'}
               </button>
             </form>
-            <button className="auth-switch" type="button" onClick={() => openAuth(auth === 'login' ? 'register' : 'login')}>
+            <button className="auth-switch" type="button" onClick={() => openAuth(auth === 'login' ? 'register' : 'login')} disabled={authBusy}>
               {auth === 'login' ? 'Нет досье? Зарегистрироваться' : 'Уже есть досье? Войти'}
             </button>
-            <small>Данные хранятся локально в этом браузере (demo-режим без сервера).</small>
+            <small>Авторизация через Supabase. Аккаунт работает на всех устройствах.</small>
           </section>
         </div>
       )}

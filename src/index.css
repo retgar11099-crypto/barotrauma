@@ -541,3 +541,24 @@ footer > p { color: #8d877f; font-family: 'Caveat',cursive; font-size: 18px; }
   .hero-welcome { font-size: 10px; width: 100%; }
   .auth-modal { padding: 30px 22px; }
 }
+.auth-notice {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(124,255,107,.35);
+  background: rgba(40,90,45,.18);
+  color: #b9f0b2;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.auth-loading {
+  color: #7f969a;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  padding: 10px 0;
+}
+.auth-modal button:disabled,
+.auth-modal input:disabled,
+.auth-modal select:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { restoreSession, signIn, signOut, signUp } from './auth';
 import type { AuthUser } from './auth';
 
-type Page = 'home' | 'encyclopedia' | 'cult' | 'game';
+type Page = 'home' | 'encyclopedia' | 'cult';
 type Section = 'roles' | 'bestiary';
 type AuthMode = 'login' | 'register';
 
@@ -25,7 +25,7 @@ const roles: Entry[] = [
     id: 'captain',
     name: 'Капитан',
     latin: 'Командование / Навигация',
-    image: '/images/screenshot-2.jpg',
+    image: `${import.meta.env.BASE_URL}images/screenshot-2.jpg`,
     label: 'КЛАСС ЭКИПАЖА',
     description:
       'Мозг и воля экипажа. Управляет субмариной, принимает стратегические решения и несёт полную ответственность за выживание. Без грамотного капитана любая вылазка превращается в катастрофу.',
@@ -43,7 +43,7 @@ const roles: Entry[] = [
     id: 'engineer',
     name: 'Инженер',
     latin: 'Энергосистема / Реактор',
-    image: '/images/screenshot-4.jpg',
+    image: `${import.meta.env.BASE_URL}images/screenshot-4.jpg`,
     label: 'КЛАСС ЭКИПАЖА',
     description:
       'Хранитель электрического сердца лодки. Инженер поддерживает реактор, распределительные коробки и энергосеть в рабочем состоянии даже под огнём.',
@@ -61,7 +61,7 @@ const roles: Entry[] = [
     id: 'security',
     name: 'Офицер безопасности',
     latin: 'Защита / Вооружение',
-    image: '/images/screenshot-7.jpg',
+    image: `${import.meta.env.BASE_URL}images/screenshot-7.jpg`,
     label: 'КЛАСС ЭКИПАЖА',
     description:
       'Главная огневая сила экипажа. Офицер безопасности защищает субмарину от внешних угроз, подавляет вторжения и следит за порядком на борту.',
@@ -79,7 +79,7 @@ const roles: Entry[] = [
     id: 'doctor',
     name: 'Врач',
     latin: 'Медицина / Ксенология',
-    image: '/images/screenshot-6.jpg',
+    image: `${import.meta.env.BASE_URL}images/screenshot-6.jpg`,
     label: 'КЛАСС ЭКИПАЖА',
     description:
       'Последняя граница между ранением и смертью. Врач диагностирует травмы, лечит инфекции и следит, чтобы лекарство не оказалось опаснее болезни.',
@@ -97,7 +97,7 @@ const roles: Entry[] = [
     id: 'mechanic',
     name: 'Механик',
     latin: 'Корпус / Механизмы',
-    image: '/images/screenshot-3.jpg',
+    image: `${import.meta.env.BASE_URL}images/screenshot-3.jpg`,
     label: 'КЛАСС ЭКИПАЖА',
     description:
       'Специалист по корпусу и механизмам субмарины. Пока остальные смотрят на сонар, механик удерживает океан снаружи, а воздух — внутри.',
@@ -115,7 +115,7 @@ const roles: Entry[] = [
     id: 'assistant',
     name: 'Ассистент',
     latin: 'Поддержка / Универсал',
-    image: '/images/screenshot-8.jpg',
+    image: `${import.meta.env.BASE_URL}images/screenshot-8.jpg`,
     label: 'КЛАСС ЭКИПАЖА',
     description:
       'Новичок без узкой специализации, готовый взяться за любую работу. Ассистент помогает опытным членам экипажа и быстрее других осваивает новые навыки.',
@@ -185,7 +185,7 @@ const monsters: Entry[] = creatureCatalog.map((creature) => ({
   id: creature.id,
   name: creature.name,
   latin: `${creature.original} / Фауна Европы`,
-  image: `/images/creatures/${creature.id}.webp`,
+  image: `${import.meta.env.BASE_URL}images/creatures/${creature.id}.webp`,
   label: creature.threat >= 90 ? 'УГРОЗА БЕЗДНЫ' : creature.threat >= 60 ? 'ОПАСНЫЙ ХИЩНИК' : 'ФАУНА ЕВРОПЫ',
   description: creature.summary,
   quote: creature.threat >= 90
@@ -215,9 +215,9 @@ const monsters: Entry[] = creatureCatalog.map((creature) => ({
 }));
 
 const news = [
-  { tag: 'ОБНОВЛЕНИЕ', date: '14 МАРТА', title: 'Сигнал из Бездны', text: 'Новые маршруты, аномалии и опасные встречи уже отмечены на карте экспедиции.', image: '/images/screenshot-3.jpg' },
-  { tag: 'СВОДКА', date: '09 МАРТА', title: 'Протокол выживания', text: 'Разбираем пять ошибок, из-за которых экипажи не возвращаются с глубины.', image: '/images/screenshot-8.jpg' },
-  { tag: 'ЭКСПЕДИЦИЯ', date: '01 МАРТА', title: 'Под ледяной корой', text: 'Архивные кадры с субмарины «Касатка» и отчёт о найденных руинах.', image: '/images/screenshot-6.jpg' },
+  { tag: 'ОБНОВЛЕНИЕ', date: '14 МАРТА', title: 'Сигнал из Бездны', text: 'Новые маршруты, аномалии и опасные встречи уже отмечены на карте экспедиции.', image: `${import.meta.env.BASE_URL}images/screenshot-3.jpg` },
+  { tag: 'СВОДКА', date: '09 МАРТА', title: 'Протокол выживания', text: 'Разбираем пять ошибок, из-за которых экипажи не возвращаются с глубины.', image: `${import.meta.env.BASE_URL}images/screenshot-8.jpg` },
+  { tag: 'ЭКСПЕДИЦИЯ', date: '01 МАРТА', title: 'Под ледяной корой', text: 'Архивные кадры с субмарины «Касатка» и отчёт о найденных руинах.', image: `${import.meta.env.BASE_URL}images/screenshot-6.jpg` },
 ];
 
 function Mark() {
@@ -418,7 +418,6 @@ export default function App() {
           <button className={page === 'home' ? 'active' : ''} onClick={() => setPage('home')}>ГЛАВНАЯ</button>
           <button className={page === 'encyclopedia' ? 'active' : ''} onClick={() => openBook('roles')}>ВИКИ</button>
           <button className={page === 'cult' ? 'active' : ''} onClick={() => setPage('cult')}>КУЛЬТ</button>
-          <button className={page === 'game' ? 'active' : ''} onClick={() => setPage('game')}>ТЕРМИНАЛ</button>
         </nav>
         <div className="auth-actions">
           {!authReady ? (
@@ -458,7 +457,6 @@ export default function App() {
               )}
               <div className="hero-buttons">
                 <button className="primary-button" onClick={() => setPage('cult')}>СМОТРЕТЬ <b>→</b></button>
-                <button className="ghost-button" onClick={() => setPage('game')}>СИГНАЛ ·––·</button>
                 {!user && <button className="ghost-button" onClick={() => openAuth('register')}>ВСТУПИТЬ В ЭКИПАЖ</button>}
               </div>
             </div>
@@ -473,8 +471,8 @@ export default function App() {
           </section>
 
           <section className="submarine-section">
-            <div className="submarine-shot"><img src="/images/screenshot-1.jpg" alt="Подлодка в Barotrauma" /><span>КОРПУС CLN-07 / РЖАВЧИНА 63%</span></div>
-            <div className="submarine-copy"><p className="eyebrow">ДОМ, КОТОРЫЙ ТОНЕТ МЕДЛЕННО</p><h2>ПОДЛОДКА<br />«ПОСЛЕДНЯЯ ШУТКА»</h2><p>Балласт стонет. Реактор греется. В шлюзе сохнет рваный скафандр. Здесь каждый отсек помнит того, кто не успел закрыть люк.</p><button className="ghost-button" onClick={() => setPage('game')}>ОТКРЫТЬ СХЕМУ СУДНА</button></div>
+            <div className="submarine-shot"><img src={`${import.meta.env.BASE_URL}images/screenshot-1.jpg`} alt="Подлодка в Barotrauma" /><span>КОРПУС CLN-07 / РЖАВЧИНА 63%</span></div>
+            <div className="submarine-copy"><p className="eyebrow">ДОМ, КОТОРЫЙ ТОНЕТ МЕДЛЕННО</p><h2>ПОДЛОДКА<br />«ПОСЛЕДНЯЯ ШУТКА»</h2><p>Балласт стонет. Реактор греется. В шлюзе сохнет рваный скафандр. Здесь каждый отсек помнит того, кто не успел закрыть люк.</p></div>
           </section>
 
           <section className="flash-section">
@@ -545,9 +543,9 @@ export default function App() {
           </div>
         </main>
       ) : page === 'cult' ? (
-        <CultPage onEnter={() => setPage('game')} />
+        <CultPage onEnter={() => setPage('home')} />
       ) : (
-        <GameUI />
+        <main />
       )}
 
       <footer><div className="brand"><Mark /><span>HONK <b>ARCHIVE</b></span></div><p>«Мы не ненавидим создателя. Мы его оплакиваем»</p><span>СИГНАЛ: ·––· / ЕВРОПА</span></footer>

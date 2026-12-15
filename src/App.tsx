@@ -443,7 +443,7 @@ export default function App() {
       {page === 'home' ? (
         <main>
           <section className="hero">
-            <div className="hero-image" />
+            <div className="hero-image" style={{ backgroundImage: `linear-gradient(90deg, #06131c 4%, rgba(6,19,28,.92) 32%, rgba(6,19,28,.38) 73%, #06131c 100%), linear-gradient(0deg, #06131c 0%, transparent 35%), url(${import.meta.env.BASE_URL}images/screenshot-4.jpg)` }} />
             <div className="hero-grid" />
             <div className="hero-content">
               <p className="eyebrow">КЛОУНСКИЙ СИГНАЛ / ЕВРОПА / 3 842 М</p>
